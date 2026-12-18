@@ -4,6 +4,8 @@
 
 用 Chrome 打开本地 Markdown 或 JSON 文件，就能在同一个标签页里阅读文档、比较表格数据、逐层查看嵌套结构，还能从侧栏切换同一目录下的文件。扩展可离线使用，只读不写。
 
+![Chrome Markdown](design/browser-final.png)
+
 ## 安装与更新
 
 1. 从 [v1.1.2 发布页](https://github.com/haoyubai212/chrome-markdown/releases/tag/v1.1.2) 下载 `chrome-markdown-1.1.2.zip`，解压到准备长期保留的文件夹。

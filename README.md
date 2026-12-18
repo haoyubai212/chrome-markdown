@@ -4,6 +4,8 @@
 
 Open a local Markdown or JSON file in Chrome and browse nearby files in the same tab. Chrome Markdown renders documents, turns lists of records into sortable tables, and lets you explore nested JSON. It works offline and never changes your files.
 
+![Chrome Markdown](design/browser-final.png)
+
 ## Install or update
 
 1. Download `chrome-markdown-1.1.2.zip` from the [v1.1.2 release](https://github.com/haoyubai212/chrome-markdown/releases/tag/v1.1.2) and extract it to a folder you plan to keep.
