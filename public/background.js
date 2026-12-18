@@ -9,7 +9,7 @@ chrome.action.onClicked.addListener(async () => {
   await chrome.tabs.create({ url })
 })
 
-const markdownExtension = /\.(?:md|markdown|mdown|mkd|mdx)$/i
+const documentExtension = /\.(?:md|markdown|mdown|mkd|mdx|json)$/i
 const imageExtension = /\.(?:png|jpe?g|gif|webp|svg|avif)$/i
 
 const imageMimeType = (pathname) => {
@@ -39,12 +39,13 @@ const isAllowedLocalTarget = (sourceUrl, targetUrl, kind) => {
     const source = new URL(sourceUrl)
     const target = new URL(targetUrl)
     if (source.protocol !== 'file:' || target.protocol !== 'file:' || source.host !== target.host) return false
+    if (!documentExtension.test(source.pathname) || /%2f|%5c/i.test(source.pathname + target.pathname)) return false
     if (source.pathname.endsWith('/') || source.search || source.hash || target.search || target.hash) return false
     const root = parentDirectoryUrl(source.href)
     if (!target.href.startsWith(root)) return false
     if (kind === 'directory') return target.pathname.endsWith('/')
     if (target.pathname.endsWith('/')) return false
-    if (kind === 'markdown') return markdownExtension.test(target.pathname)
+    if (kind === 'document') return documentExtension.test(target.pathname)
     return kind === 'asset' && imageExtension.test(target.pathname)
   } catch {
     return false
@@ -68,6 +69,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
     fetch(targetUrl)
       .then(async (response) => {
+        if (!response.ok && response.status) throw new Error(response.statusText)
         if (kind !== 'asset') return { text: await response.text() }
         const buffer = await response.arrayBuffer()
         return { dataUrl: `data:${response.headers.get('content-type') || imageMimeType(new URL(targetUrl).pathname)};base64,${encodeBase64(buffer)}` }

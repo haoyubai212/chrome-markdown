@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, FileText, Folder, FolderOpen } from 'lucide-react'
+import { ChevronRight, FileJson, FileText, Folder, FolderOpen } from 'lucide-react'
+import { isJsonFile } from '../lib/paths'
 import { translate } from '../lib/i18n'
 import type { Language, TreeNode } from '../types'
 
@@ -32,6 +33,7 @@ function TreeItem({ node, depth, activePath, query, onOpen, onExpandDirectory }:
   if (!matches) return null
 
   if (node.kind === 'file') {
+    const Icon = isJsonFile(node.name) ? FileJson : FileText
     return (
       <button
         className={`tree-row tree-file ${activePath === node.path ? 'is-active' : ''}`}
@@ -39,7 +41,7 @@ function TreeItem({ node, depth, activePath, query, onOpen, onExpandDirectory }:
         onClick={() => onOpen(node.path)}
         title={node.path}
       >
-        <FileText size={15} aria-hidden="true" />
+        <Icon size={15} aria-hidden="true" />
         <span>{node.name}</span>
       </button>
     )

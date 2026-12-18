@@ -4,7 +4,9 @@ import highlightStyles from 'highlight.js/styles/github.css?inline'
 import katexStyles from 'katex/dist/katex.min.css?inline'
 import appStyles from './styles/app.css?inline'
 import App from './App'
-import { captureMarkdownDocument } from './lib/contentSource'
+import { isJsonFile } from './lib/paths'
+import { readLocalDocument } from './lib/localFiles'
+import { captureDocument } from './lib/contentSource'
 import { applyReaderTitle, installReaderFavicon } from './lib/documentMetadata'
 import { clearDocumentHash } from './lib/documentNavigation'
 import { loadPersistedSettings } from './lib/storage'
@@ -14,12 +16,17 @@ function revealDocument() {
 }
 
 async function mountReader() {
-  const initialFile = captureMarkdownDocument(location.href, document)
+  const initialFile = captureDocument(location.href, document)
   if (!initialFile) {
     revealDocument()
     return
   }
 
+  // Chrome may normalize line endings or format the native JSON preview.
+  if (isJsonFile(initialFile.name)) {
+    const { sourceUrl } = initialFile
+    initialFile.text = await readLocalDocument(sourceUrl, sourceUrl).catch(() => initialFile.text)
+  }
   clearDocumentHash()
 
   if (document.getElementById('root')) {

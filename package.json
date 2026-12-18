@@ -1,7 +1,7 @@
 {
   "name": "chrome-markdown",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -9,12 +9,13 @@
     "lint": "eslint .",
     "test": "vitest run --environment jsdom",
     "test:watch": "vitest --environment jsdom",
-    "package": "npm run build && mkdir -p releases && cd dist && zip -qr ../releases/chrome-markdown-1.0.1.zip ."
+    "package": "npm run build && mkdir -p releases && cd dist && zip -qr ../releases/chrome-markdown-$npm_package_version.zip ."
   },
   "dependencies": {
     "dompurify": "^3.3.0",
     "highlight.js": "^11.11.1",
     "idb": "^8.0.3",
+    "jsonc-parser": "^3.3.1",
     "katex": "^0.16.25",
     "lucide-react": "^0.468.0",
     "marked": "^15.0.6",

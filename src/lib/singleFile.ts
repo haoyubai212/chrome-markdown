@@ -1,18 +1,18 @@
 import type { LoadedDocument } from '../types'
 
-export type CapturedMarkdownFile = {
+export type CapturedFile = {
   name: string
   parentName: string
-  markdown: string
+  text: string
   sourceUrl: string
   lastModified?: number
 }
 
-export function toLoadedDocument(file: CapturedMarkdownFile): LoadedDocument {
+export function toLoadedDocument(file: CapturedFile): LoadedDocument {
   return {
     path: file.name,
     name: file.name,
-    markdown: file.markdown,
+    text: file.text,
     lastModified: file.lastModified ?? Date.now(),
     sourceUrl: file.sourceUrl,
   }

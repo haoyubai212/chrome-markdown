@@ -24,7 +24,7 @@ export type TreeNode = FileNode | DirectoryNode
 export type LoadedDocument = {
   path: string
   name: string
-  markdown: string
+  text: string
   lastModified: number
   fileHandle?: FileSystemFileHandle
   sourceUrl?: string

@@ -1,5 +1,6 @@
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertCircle, FolderOpen } from 'lucide-react'
+import { JsonReader } from './components/JsonReader'
 import { Reader } from './components/Reader'
 import { SettingsPanel } from './components/SettingsPanel'
 import { Sidebar } from './components/Sidebar'
@@ -8,18 +9,22 @@ import { DEMO_TREE, getDemoDocument } from './lib/demo'
 import { buildTree, ensureReadPermission, readDocument, resolveFileHandle } from './lib/filesystem'
 import { applyReaderTitle } from './lib/documentMetadata'
 import { translate, type MessageKey } from './lib/i18n'
-import { localUrlForPath, parentDirectoryUrl, readLocalDirectory, readLocalMarkdown, replaceDirectoryChildren } from './lib/localFiles'
+import { localUrlForPath, parentDirectoryUrl, readLocalDirectory, readLocalDocument, replaceDirectoryChildren } from './lib/localFiles'
 import { renderMarkdown } from './lib/markdown'
-import { findNode, flattenFiles, isMarkdownFile, normalizePath } from './lib/paths'
-import { relativePathFromSource, toLoadedDocument, type CapturedMarkdownFile } from './lib/singleFile'
+import { findNode, flattenFiles, isJsonFile, isDocumentFile, normalizePath } from './lib/paths'
+import { relativePathFromSource, toLoadedDocument, type CapturedFile } from './lib/singleFile'
 import { getRootHandles, loadLastPath, loadSettings, saveLastPath, saveRootHandle, saveSettings } from './lib/storage'
 import type { Heading, LoadedDocument, Settings, TreeNode } from './types'
 
 const searchParams = new URLSearchParams(location.search)
-const isDemo = searchParams.has('demo')
+const isDemo = location.protocol !== 'file:' && searchParams.has('demo')
+
+function renderDocument(file: LoadedDocument) {
+  return isJsonFile(file.name) ? { html: '', headings: [] } : renderMarkdown(file.text)
+}
 
 type AppProps = {
-  initialFile?: CapturedMarkdownFile
+  initialFile?: CapturedFile
   initialSettings?: Settings
 }
 
@@ -32,7 +37,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
   const [tree, setTree] = useState<TreeNode[]>(isDemo ? DEMO_TREE : [])
   const [currentDocument, setCurrentDocument] = useState<LoadedDocument | null>(isDemo ? getDemoDocument() : null)
   const [singleDocument, setSingleDocument] = useState<LoadedDocument>()
-  const [singleSource, setSingleSource] = useState<CapturedMarkdownFile>()
+  const [singleSource, setSingleSource] = useState<CapturedFile>()
   const [html, setHtml] = useState('')
   const [headings, setHeadings] = useState<Heading[]>([])
   const [tab, setTab] = useState<'files' | 'outline'>('files')
@@ -40,6 +45,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showSettings, setShowSettings] = useState(false)
+  const [sidebarHidden, hideSidebar] = useState(() => window.innerWidth < 700)
   const resizing = useRef(false)
   const previousShowHidden = useRef(settings.showHidden)
   const languageRef = useRef(settings.language)
@@ -52,7 +58,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
 
   const openPath = useCallback(async (requestedPath: string) => {
     const path = normalizePath(requestedPath)
-    if (!path || !isMarkdownFile(path)) return
+    if (!path || !isDocumentFile(path)) return
     setLoading(true)
     setError('')
     try {
@@ -68,7 +74,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
         next = {
           path,
           name: indexed?.name ?? path.split('/').at(-1) ?? path,
-          markdown: await readLocalMarkdown(singleSource.sourceUrl, sourceUrl),
+          text: await readLocalDocument(singleSource.sourceUrl, sourceUrl),
           lastModified: Date.now(),
           sourceUrl,
         }
@@ -81,7 +87,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
         if (!handle) throw new Error(message('fileNotFound', { path }))
         next = await readDocument(handle, path)
       }
-      const rendered = await renderMarkdown(next.markdown)
+      const rendered = await renderDocument(next)
       startTransition(() => {
         setCurrentDocument(next)
         setHtml(rendered.html)
@@ -117,7 +123,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
         ?? allFiles[0]
       if (initial) {
         const next = await readDocument(initial.handle!, initial.path)
-        const rendered = await renderMarkdown(next.markdown)
+        const rendered = await renderDocument(next)
         setCurrentDocument(next)
         setHtml(rendered.html)
         setHeadings(rendered.headings)
@@ -181,9 +187,13 @@ export default function App({ initialFile, initialSettings }: AppProps) {
       return
     }
     if (localRootUrl && singleSource) {
-      const refreshedTree = await readLocalDirectory(singleSource.sourceUrl, localRootUrl, '', showHiddenRef.current)
-      setTree(refreshedTree)
-      if (currentDocument) await openPath(currentDocument.path)
+      try {
+        const refreshedTree = await readLocalDirectory(singleSource.sourceUrl, localRootUrl, '', showHiddenRef.current)
+        setTree(refreshedTree)
+        if (currentDocument) await openPath(currentDocument.path)
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : message('readFolderFailed'))
+      }
       return
     }
     if (singleDocument) {
@@ -194,7 +204,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
     const currentPath = currentDocument?.path
     await loadDirectory(rootHandle)
     if (currentPath) await openPath(currentPath)
-  }, [chooseFolder, currentDocument, loadDirectory, localRootUrl, openPath, rootHandle, singleDocument, singleSource])
+  }, [chooseFolder, currentDocument, loadDirectory, localRootUrl, message, openPath, rootHandle, singleDocument, singleSource])
 
   useEffect(() => {
     if (isDemo || !initialFile) return
@@ -203,7 +213,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
       if (!active) return
       const next = toLoadedDocument(captured)
       const directoryUrl = parentDirectoryUrl(captured.sourceUrl)
-      const rendered = await renderMarkdown(next.markdown)
+      const rendered = await renderDocument(next)
       if (!active) return
       setSingleSource(captured)
       setSingleDocument(next)
@@ -260,8 +270,8 @@ export default function App({ initialFile, initialSettings }: AppProps) {
   }, [localRootUrl, message, singleSource])
 
   useEffect(() => {
-    if (!currentDocument || html) return
-    renderMarkdown(currentDocument.markdown).then((rendered) => {
+    if (!currentDocument || html || isJsonFile(currentDocument.name)) return
+    renderMarkdown(currentDocument.text).then((rendered) => {
       setHtml(rendered.html)
       setHeadings(rendered.headings)
     })
@@ -291,17 +301,19 @@ export default function App({ initialFile, initialSettings }: AppProps) {
   useEffect(() => {
     if (!settings.autoRefresh || !currentDocument) return
     if (currentDocument.sourceUrl && singleSource) {
+      let active = true
       let refreshing = false
       const timer = window.setInterval(async () => {
         if (refreshing) return
         refreshing = true
         try {
-          const markdown = await readLocalMarkdown(singleSource.sourceUrl, currentDocument.sourceUrl!)
-          if (markdown !== currentDocument.markdown) {
-            const rendered = await renderMarkdown(markdown)
+          const text = await readLocalDocument(singleSource.sourceUrl, currentDocument.sourceUrl!)
+          if (text !== currentDocument.text) {
+            const rendered = await renderDocument({ ...currentDocument, text })
+            if (!active) return
             setCurrentDocument((document) => {
               if (!document || document.sourceUrl !== currentDocument.sourceUrl) return document
-              return { ...document, markdown, lastModified: Date.now() }
+              return { ...document, text, lastModified: Date.now() }
             })
             setHtml(rendered.html)
             setHeadings(rendered.headings)
@@ -309,7 +321,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
         } catch { /* permission changes are surfaced on manual refresh */ }
         finally { refreshing = false }
       }, 1500)
-      return () => window.clearInterval(timer)
+      return () => { active = false; window.clearInterval(timer) }
     }
     if (!currentDocument.fileHandle || !rootHandle) return
     const timer = window.setInterval(async () => {
@@ -325,6 +337,7 @@ export default function App({ initialFile, initialSettings }: AppProps) {
     function keydown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
+        hideSidebar(false)
         setTab('files')
         requestAnimationFrame(() => document.getElementById('file-search')?.focus())
       }
@@ -349,14 +362,16 @@ export default function App({ initialFile, initialSettings }: AppProps) {
   }, [])
 
   return (
-    <div className="app-shell" data-theme={settings.theme} style={{ '--sidebar-width': `${settings.sidebarWidth}px` } as React.CSSProperties}>
+    <div className="app-shell" data-collapsed={sidebarHidden} data-theme={settings.theme} style={{ '--sidebar-width': `${settings.sidebarWidth}px` } as React.CSSProperties}>
       <Sidebar rootName={rootName} tree={tree} activePath={currentDocument?.path ?? ''} headings={headings} tab={tab} query={query} language={settings.language} singleFileMode={Boolean(initialFile && !rootHandle && !localRootUrl)} showFolderAction={!initialFile} restoreFolderName={pendingDirectories[0]?.handle.name} onTabChange={changeTab} onQueryChange={setQuery} onOpen={openPath} onExpandDirectory={expandLocalDirectory} onChooseFolder={chooseFolder} onRestoreFolder={restoreSavedFolder} />
       <div className="resize-handle" onPointerDown={() => { resizing.current = true; globalThis.document.body.classList.add('is-resizing') }} />
       <section className="workspace">
-        <TopBar rootName={rootName} path={currentDocument?.path ?? ''} sourceUrl={currentDocument?.sourceUrl} theme={settings.theme} language={settings.language} loading={loading} onThemeToggle={() => setSettings((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))} onRefresh={refresh} onSettings={() => setShowSettings(true)} />
+        <TopBar onToggleSidebar={() => hideSidebar(!sidebarHidden)} rootName={rootName} path={currentDocument?.path ?? ''} sourceUrl={currentDocument?.sourceUrl} theme={settings.theme} language={settings.language} loading={loading} onThemeToggle={() => setSettings((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))} onRefresh={refresh} onSettings={() => setShowSettings(true)} />
         {pendingDirectories.length && !rootHandle ? <button className="permission-banner" onClick={restoreSavedFolder}><FolderOpen size={17} /> {message('restoreFolderPersistent', { name: pendingDirectories[0].handle.name })}</button> : null}
         {error ? <div className="error-banner"><AlertCircle size={17} /> <span>{error}</span><button onClick={() => setError('')}>{message('close')}</button></div> : null}
-        <Reader document={currentDocument} html={html} rootHandle={rootHandle} localSourceUrl={singleSource?.sourceUrl} fontSize={settings.fontSize} language={settings.language} onOpenPath={openPath} />
+        {currentDocument && isJsonFile(currentDocument.name) ? (
+          <JsonReader key={currentDocument.path} source={currentDocument.text} language={settings.language} fontSize={settings.fontSize} />
+        ) : <Reader document={currentDocument} html={html} rootHandle={rootHandle} localSourceUrl={singleSource?.sourceUrl} fontSize={settings.fontSize} language={settings.language} onOpenPath={openPath} />}
       </section>
       {showSettings ? <SettingsPanel settings={settings} onChange={setSettings} onClose={() => setShowSettings(false)} /> : null}
     </div>

@@ -1,5 +1,5 @@
 import type { DirectoryNode, LoadedDocument, TreeNode } from '../types'
-import { isMarkdownFile, shouldIncludeName } from './paths'
+import { isDocumentFile, shouldIncludeName } from './paths'
 
 type PermissionCapableHandle = FileSystemDirectoryHandle & {
   queryPermission?: (descriptor: FileSystemHandlePermissionDescriptor) => Promise<PermissionState>
@@ -34,7 +34,7 @@ export async function buildTree(
     const path = parentPath ? `${parentPath}/${name}` : name
     if (childHandle.kind === 'directory') {
       childPromises.push(buildTree(childHandle, showHidden, path))
-    } else if (isMarkdownFile(name)) {
+    } else if (isDocumentFile(name)) {
       childPromises.push(Promise.resolve({ kind: 'file', name, path, handle: childHandle }))
     }
   }
@@ -54,7 +54,7 @@ export async function readDocument(handle: FileSystemFileHandle, path: string): 
   return {
     path,
     name: file.name,
-    markdown: await file.text(),
+    text: await file.text(),
     lastModified: file.lastModified,
     fileHandle: handle,
   }

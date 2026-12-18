@@ -22,15 +22,15 @@ describe('local file URL directory bridge', () => {
       .toBe('file:///Users/test/project/docs/guides/getting%20started.md')
   })
 
-  it('allows only the opened file parent directory, descendants, and Markdown files', () => {
+  it('allows only the opened file parent directory, descendants, and supported documents', () => {
     const source = 'file:///Users/test/project/docs/plan.md'
     expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/', 'directory')).toBe(true)
     expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/guides/', 'directory')).toBe(true)
-    expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/guides/intro.md', 'markdown')).toBe(true)
+    expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/guides/intro.md', 'document')).toBe(true)
     expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/images/cover.png', 'asset')).toBe(true)
     expect(isAllowedLocalTarget(source, 'file:///Users/test/project/', 'directory')).toBe(false)
-    expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/secret.txt', 'markdown')).toBe(false)
-    expect(isAllowedLocalTarget(source, 'https://example.com/plan.md', 'markdown')).toBe(false)
+    expect(isAllowedLocalTarget(source, 'file:///Users/test/project/docs/secret.txt', 'document')).toBe(false)
+    expect(isAllowedLocalTarget(source, 'https://example.com/plan.md', 'document')).toBe(false)
   })
 
   it('parses Chrome addRow directory entries and filters unsafe or irrelevant rows', () => {

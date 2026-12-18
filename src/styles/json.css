@@ -1,0 +1,107 @@
+.json-reader {
+  --string: #117054;
+  --number: #7945b0;
+  --boolean: #ae4e17;
+  --mono: 'SFMono-Regular', Menlo, Consolas, monospace;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  color: var(--text);
+  font-size: var(--json-font);
+  line-height: 1.55;
+  container-type: inline-size;
+}
+.app-shell[data-theme=dark] .json-reader { --string: #80d9b4; --number: #c4a1ff; --boolean: #ffb881; color-scheme: dark; }
+.json-reader button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: none; border: 0; padding: 6px 8px; border-radius: 6px; color: inherit; cursor: pointer; }
+.json-reader button:disabled { opacity: .5; cursor: default; }
+.json-reader button:not(:disabled):hover { color: var(--blue); background: var(--blue-soft); }
+.json-reader :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.json-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 18px; border-bottom: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }
+.json-bar .json-tabs { display: flex; padding: 3px; gap: 2px; }
+.json-bar .json-tabs button { padding: 4px 12px; height: 27px; white-space: nowrap; color: var(--muted); transition: none; }
+.json-bar .json-tabs button.is-active { color: var(--blue); background: var(--bg); }
+.json-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.json-bar .json-tabs { margin-inline-end: auto; }
+.json-error-bar { flex-wrap: wrap; font-size: 13px; }
+.json-error-bar .json-actions { margin-inline-start: auto; }
+.json-actions, .json-actions label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.json-actions input { accent-color: var(--blue); }
+.json-reader .json-more { margin: 10px 16px; color: var(--blue); font-size: 13px; }
+.json-body { display: flex; flex: 1; min-height: 0; position: relative; }
+.json-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding-top: 48px; }
+.json-table { width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; text-align: left; font-variant-numeric: tabular-nums; }
+.json-table th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--surface); color: var(--muted); font: 500 12px var(--mono); }
+.json-table th button { width: 100%; min-height: 40px; justify-content: flex-start; padding: 0 13px; }
+.json-table th svg { opacity: .55; }
+.json-table th:not([aria-sort=none]) button { color: var(--blue); }
+.json-table th, .json-table td { border-bottom: 1px solid var(--line-soft); }
+.json-table td { padding: 11px 13px; }
+.json-table td div { max-width: 21em; overflow: hidden; text-overflow: ellipsis; }
+.json-table :is(th,td):first-child { position: sticky; left: 0; background: var(--surface); color: var(--muted); font: 12px var(--mono); width: 48px; }
+.json-table th:first-child { z-index: 2; }
+.json-table tbody tr { cursor: pointer; }
+.json-table tr:hover { background: var(--surface); }
+.json-table tr.selected, .json-table tr.selected td:first-child { background: var(--blue-soft); }
+.json-table tr.selected td:first-child { box-shadow: inset 3px 0 var(--blue); color: var(--blue); }
+.json-string { color: var(--string); }
+.json-number { color: var(--number); }
+.json-boolean { color: var(--boolean); }
+.json-key, .json-details code { color: var(--blue); }
+.json-null, .json-colon, .json-missing, .json-trigger small { color: var(--muted); }
+.json-details { width: clamp(292px, 32%, 430px); flex: none; border-left: 1px solid var(--line); padding: 0 20px 30px; background: var(--bg); overflow: auto; overflow-wrap: anywhere; }
+.json-details header { position: sticky; top: 0; display: flex; align-items: center; padding: 12px 0; color: var(--muted); background: var(--bg); }
+.json-details header button:first-child { margin-right: auto; }
+.json-details h2 { margin: 4px 0 18px; font-size: 1.5em; }
+.json-details dl { margin: 0; }
+.json-details dl > div { border-top: 1px solid var(--line-soft); padding: 7px 0 10px; }
+.json-details dt { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font: 12px var(--mono); }
+.json-details dd { margin: 0; white-space: pre-wrap; line-height: 1.7; }
+.json-details dd.json-string { color: var(--text); }
+.json-tree, .json-source { padding: 16px 20px 64px; margin: 0; font: .95em/1.8 var(--mono); }
+.json-line, .json-tools { display: flex; align-items: center; }
+.json-line { border-radius: 5px; justify-content: space-between; padding-right: 4px; }
+.json-line:hover { background: var(--surface); }
+.json-tools { opacity: 0; color: var(--muted); }
+.json-tools button { padding: 6px; }
+:is(.json-line,.json-details dt):is(:hover,:focus-within) .json-tools { opacity: 1; }
+.json-children { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--line); }
+.json-reader .json-trigger { justify-content: flex-start; min-width: 0; flex: 1; text-align: left; padding: 4px; gap: 9px; overflow-wrap: anywhere; }
+.json-trigger svg { flex: none; color: var(--muted); }
+.json-trigger[aria-expanded=true] svg { transform: rotate(90deg); }
+.json-trigger strong { font-family: -apple-system, sans-serif; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.json-trigger small { font-size: .9em; white-space: nowrap; }
+.json-leaf { padding: 3px 0 3px 28px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.json-source { white-space: pre; tab-size: 2; }
+.json-source.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.json-row { display: block; min-height: 1.8em; padding-left: 5.5em; position: relative; }
+.json-row::before { content: attr(data-line); position: absolute; left: 0; width: 4em; color: var(--muted); text-align: right; user-select: none; }
+.json-row.has-error { background: #ea42331a; }
+.json-error-point { border-left: 2px solid #df402d; background: #e9423033; }
+.json-notice { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 7px; background: var(--text); color: var(--bg); z-index: 6; font-size: 13px; }
+@container (max-width: 800px) {
+  .json-details { position: absolute; inset: 0 0 0 auto; width: min(360px,100%); box-shadow: -8px 0 28px #0001; z-index: 3; }
+  .json-bar { padding-inline: 10px; column-gap: 10px; }
+  .json-bar .json-tabs button { padding-inline: 8px; }
+}
+@media (hover: none) { .json-tools { opacity: 1; } }
+@container (max-width: 560px) {
+  .json-bar .json-tabs svg { display: none; }
+  .json-count { font-size: 12px; }
+  .json-actions { gap: 2px; }
+}
+@container (max-width: 440px) {
+  .json-bar { column-gap: 6px; }
+  .json-count { font-size: 11px; }
+  .json-bar .json-tabs button, .json-actions button { padding-inline: 6px; }
+}
+.json-details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.json-details dl > div:has(dd:is(.json-string, .json-array, .json-object)) { grid-column: 1 / -1; }
+.json-table .json-number { text-align: right; }
+.json-table th:has(button) { text-align: inherit; }
+.json-table td.json-number { padding-right: 22px; }
+@container (max-width: 1200px) { .json-table td div { max-width: clamp(10em, 19cqi, 18em); } }
+@container (max-width: 380px) {
+  .json-bar:has(.json-tabs) .json-count { display: none; }
+}

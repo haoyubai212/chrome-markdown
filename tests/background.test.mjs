@@ -72,3 +72,20 @@ describe('background local file boundary', () => {
     expect(response).toMatchObject({ ok: false })
   })
 })
+
+describe('JSON background requests', () => {
+  it('allows Markdown and JSON to read each other, rejecting unrelated types and directories', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, text: async () => 'local data' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const request = (sourceUrl, targetUrl) => new Promise(resolve => {
+      onMessage({ type: 'READ_LOCAL_URL', payload: { sourceUrl, targetUrl, kind: 'document' } }, { url: sourceUrl }, resolve)
+    })
+    const md = 'file:///docs/note.md', json = 'file:///docs/data.JSON'
+    expect(await request(md, json)).toMatchObject({ ok: true, text: 'local data' })
+    expect(await request(json, md)).toMatchObject({ ok: true })
+    expect(await request(json, 'file:///docs/other.txt')).toMatchObject({ ok: false })
+    expect(await request(json, 'file:///elsewhere/file.json')).toMatchObject({ ok: false })
+    expect(await request(json, 'file:///docs/..%2Fprivate.json')).toMatchObject({ ok: false })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})

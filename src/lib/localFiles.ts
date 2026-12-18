@@ -1,7 +1,7 @@
-import { isImageFile, isMarkdownFile, normalizePath, shouldIncludeName } from './paths'
+import { isImageFile, isDocumentFile, normalizePath, shouldIncludeName } from './paths'
 import type { TreeNode } from '../types'
 
-export type LocalReadKind = 'directory' | 'markdown' | 'asset'
+export type LocalReadKind = 'directory' | 'document' | 'asset'
 
 type LocalReadResponse = {
   ok: boolean
@@ -22,7 +22,7 @@ function decodeDirectoryString(value: string): string {
 
 export function parentDirectoryUrl(sourceUrl: string): string {
   const source = new URL(sourceUrl)
-  if (source.protocol !== 'file:' || source.pathname.endsWith('/')) throw new Error('Invalid local Markdown URL')
+  if (source.protocol !== 'file:' || source.pathname.endsWith('/')) throw new Error('Invalid local document URL')
   source.hash = ''
   source.search = ''
   source.pathname = source.pathname.replace(/[^/]+$/, '')
@@ -47,12 +47,13 @@ export function isAllowedLocalTarget(sourceUrl: string, targetUrl: string, kind:
     const source = new URL(sourceUrl)
     const target = new URL(targetUrl)
     if (source.protocol !== 'file:' || target.protocol !== 'file:' || source.host !== target.host) return false
+    if (!isDocumentFile(source.pathname) || /%2f|%5c/i.test(source.pathname + target.pathname)) return false
     if (source.pathname.endsWith('/') || source.search || source.hash || target.search || target.hash) return false
     const root = parentDirectoryUrl(source.href)
     if (!target.href.startsWith(root)) return false
     if (kind === 'directory') return target.pathname.endsWith('/')
     if (target.pathname.endsWith('/')) return false
-    return kind === 'markdown' ? isMarkdownFile(target.pathname) : isImageFile(target.pathname)
+    return kind === 'document' ? isDocumentFile(target.pathname) : isImageFile(target.pathname)
   } catch {
     return false
   }
@@ -73,7 +74,7 @@ export function parseChromeDirectoryIndex(
     const rowPath = decodeDirectoryString(match[2])
     const isDirectory = Number.parseInt(match[3], 10) === 1
     if (!rawName || !shouldIncludeName(rawName, showHidden)) continue
-    if (!isDirectory && !isMarkdownFile(rawName)) continue
+    if (!isDirectory && !isDocumentFile(rawName)) continue
     const url = new URL(rowPath, baseUrl)
     if (isDirectory && !url.pathname.endsWith('/')) url.pathname += '/'
     if (!url.href.startsWith(baseUrl) || url.href === baseUrl) continue
@@ -125,8 +126,8 @@ export async function readLocalDirectory(
   return parseChromeDirectoryIndex(html, directoryUrl, parentPath, showHidden)
 }
 
-export function readLocalMarkdown(sourceUrl: string, targetUrl: string): Promise<string> {
-  return readLocalUrl(sourceUrl, targetUrl, 'markdown')
+export function readLocalDocument(sourceUrl: string, targetUrl: string): Promise<string> {
+  return readLocalUrl(sourceUrl, targetUrl, 'document')
 }
 
 export async function readLocalAsset(sourceUrl: string, targetUrl: string): Promise<string> {

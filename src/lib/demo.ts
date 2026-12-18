@@ -20,7 +20,7 @@ export const DEMO_TREE: TreeNode[] = [
   { kind: 'directory', name: 'tools', path: 'tools', children: [{ kind: 'file', name: 'README.md', path: 'tools/README.md' }] },
 ]
 
-const markdown = `---
+const text = `---
 title: Brain-Hub 知识操作系统
 type: project
 status: 活跃
@@ -67,7 +67,7 @@ export function getDemoDocument(path = 'AGENT.md'): LoadedDocument {
   return {
     path,
     name: path.split('/').at(-1) ?? 'AGENT.md',
-    markdown: path === 'AGENT.md' ? markdown : `# ${path.split('/').at(-1)}\n\n这是 Chrome Markdown 的本地演示文档。\n\n[返回 AGENT.md](/AGENT.md)`,
+    text: path === 'AGENT.md' ? text : `# ${path.split('/').at(-1)}\n\n这是 Chrome Markdown 的本地演示文档。\n\n[返回 AGENT.md](/AGENT.md)`,
     lastModified: Date.now(),
   }
 }

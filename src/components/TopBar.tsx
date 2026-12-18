@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Moon, RefreshCw, Settings as SettingsIcon, Sun } from 'lucide-react'
+import { Check, Copy, Moon, PanelLeft, RefreshCw, Settings as SettingsIcon, Sun } from 'lucide-react'
 import { copyText } from '../lib/clipboard'
 import { translate } from '../lib/i18n'
 import type { Language, Theme } from '../types'
@@ -11,12 +11,13 @@ type TopBarProps = {
   theme: Theme
   language: Language
   loading: boolean
+  onToggleSidebar?: () => void
   onThemeToggle: () => void
   onRefresh: () => void
   onSettings: () => void
 }
 
-export function TopBar({ rootName, path, sourceUrl, theme, language, loading, onThemeToggle, onRefresh, onSettings }: TopBarProps) {
+export function TopBar({ rootName, path, sourceUrl, theme, language, loading, onToggleSidebar, onThemeToggle, onRefresh, onSettings }: TopBarProps) {
   const crumbs = path.split('/').filter(Boolean)
   const [copied, setCopied] = useState(false)
   const resetTimer = useRef<number | undefined>(undefined)
@@ -34,6 +35,7 @@ export function TopBar({ rootName, path, sourceUrl, theme, language, loading, on
   return (
     <header className="topbar">
       <div className="topbar-location">
+        {onToggleSidebar && <button className="icon-button" onClick={onToggleSidebar} title={translate(language, 'toggleSidebar')} aria-label={translate(language, 'toggleSidebar')}><PanelLeft size={17} /></button>}
         <div className="breadcrumbs" title={sourceUrl || path}>
           <span>{rootName || 'Chrome Markdown'}</span>
           {crumbs.map((crumb) => <span key={`${path}-${crumb}`} className="crumb">{crumb}</span>)}

@@ -1,4 +1,5 @@
 import { FileText, FolderTree, ListTree, Search, X } from 'lucide-react'
+import { isJsonFile } from '../lib/paths'
 import { scrollToHeading } from '../lib/documentNavigation'
 import { translate } from '../lib/i18n'
 import type { Heading, Language, TreeNode } from '../types'
@@ -24,7 +25,9 @@ type SidebarProps = {
 }
 
 export function Sidebar(props: SidebarProps) {
-  const { rootName, tree, activePath, headings, tab, query, language, singleFileMode, showFolderAction, restoreFolderName, onTabChange, onQueryChange, onOpen, onExpandDirectory, onChooseFolder, onRestoreFolder } = props
+  const { rootName, tree, activePath, headings, query, language, singleFileMode, showFolderAction, restoreFolderName, onTabChange, onQueryChange, onOpen, onExpandDirectory, onChooseFolder, onRestoreFolder } = props
+  const json = isJsonFile(activePath)
+  const tab = json ? 'files' : props.tab
   const folderAction = restoreFolderName ? onRestoreFolder : onChooseFolder
   const folderActionLabel = restoreFolderName
     ? translate(language, 'restoreFolderShort', { name: restoreFolderName })
@@ -32,14 +35,14 @@ export function Sidebar(props: SidebarProps) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <div className="segmented" role="tablist" aria-label={translate(language, 'sidebarMode')}>
+        {!json && <div className="segmented" role="tablist" aria-label={translate(language, 'sidebarMode')}>
           <button className={tab === 'files' ? 'is-active' : ''} onClick={() => onTabChange('files')} role="tab" aria-selected={tab === 'files'}>
             <FolderTree size={16} aria-hidden="true" /> {translate(language, 'files')}
           </button>
           <button className={tab === 'outline' ? 'is-active' : ''} onClick={() => onTabChange('outline')} role="tab" aria-selected={tab === 'outline'}>
             <ListTree size={16} aria-hidden="true" /> {translate(language, 'outline')}
           </button>
-        </div>
+        </div>}
         {tab === 'files' ? (
           <label className="search-box">
             <Search size={15} aria-hidden="true" />

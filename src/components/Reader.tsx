@@ -4,7 +4,7 @@ import { translate } from '../lib/i18n'
 import type { Language, LoadedDocument } from '../types'
 import { readAssetUrl } from '../lib/filesystem'
 import { isAllowedLocalTarget, readLocalAsset } from '../lib/localFiles'
-import { isImageFile, isMarkdownFile, resolveRelativePath } from '../lib/paths'
+import { isImageFile, isDocumentFile, resolveRelativePath } from '../lib/paths'
 
 type ReaderProps = {
   document: LoadedDocument | null
@@ -77,7 +77,7 @@ export function Reader({ document, html, rootHandle, localSourceUrl, fontSize, l
       return
     }
     const resolved = resolveRelativePath(document.path, href)
-    if (!resolved || !isMarkdownFile(resolved)) return
+    if (!resolved || !isDocumentFile(resolved)) return
     event.preventDefault()
     onOpenPath(resolved)
   }

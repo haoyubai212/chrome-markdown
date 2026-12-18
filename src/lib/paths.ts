@@ -13,6 +13,14 @@ export function isMarkdownFile(name: string): boolean {
   return MARKDOWN_EXTENSIONS.has(extensionOf(name))
 }
 
+export function isJsonFile(name: string): boolean {
+  return extensionOf(name) === 'json'
+}
+
+export function isDocumentFile(name: string): boolean {
+  return isMarkdownFile(name) || isJsonFile(name)
+}
+
 export function isImageFile(name: string): boolean {
   return IMAGE_EXTENSIONS.has(extensionOf(name))
 }
